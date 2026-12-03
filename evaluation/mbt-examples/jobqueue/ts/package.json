@@ -1,0 +1,23 @@
+{
+  "name": "jobqueue-mbt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "everystate ../spec/JobQueue.tla",
+    "check:nofence": "everystate -config ../spec/JobQueueNoFence.cfg ../spec/JobQueue.tla",
+    "simulate": "rm -rf ../spec/sim && mkdir -p ../spec/sim && everystate -simulate num=200,file=../spec/sim/b -depth 30 -seed 1 ../spec/JobQueue.tla",
+    "pretest": "npm run simulate",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "ramda": "^0.32.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/ramda": "^0.31.1",
+    "everystate": "^0.4.5",
+    "fast-check": "^4.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.0.0"
+  }
+}
