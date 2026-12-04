@@ -1,0 +1,9 @@
+name = "mst"
+defaultTargets = ["Mst", "mst-oracle"]
+
+[[lean_lib]]
+name = "Mst"
+
+[[lean_exe]]
+name = "mst-oracle"
+root = "Main"
