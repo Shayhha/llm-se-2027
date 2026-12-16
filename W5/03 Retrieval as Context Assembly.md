@@ -235,6 +235,13 @@ component registry was built at commit `a1b2c3`".
 ### 4.1 The Problem: Long Context Degrades
 
 LLM answer quality drops as context grows. This effect is known as *lost-in-the-middle* or *"context rot"*. 
+This was first formalized in [*Lost in the Middle: How Language Models Use Long Contexts*](https://arxiv.org/abs/2307.03172) (Liu et al TACL 2023).  Their key observation is formalized in this graph:
+
+![Effect of document position in LLM context on Answer accuracy in QA](lost_in_the_middle.png).
+
+The graph shows that *changing the location of relevant information (in this case, the position of the passage that answers an input question) within the language model’s input context results in a U-shaped performance curve—models are better at using relevant information that occurs at the very beginning (primacy bias) or end of its input context (recency bias), and performance degrades significantly when models must access and use information located in the middle of its input context.* 
+In the middle of the context window, performance is even worse than without context information at all.
+
 RAG avoids this problem by deciding *before* the model runs which key items are relevant to the task at hand. 
 This strategy works for questions which have the form of a lookup for information. 
 It fails for questions whose answer depends on the whole collection:
@@ -246,8 +253,7 @@ It fails for questions whose answer depends on the whole collection:
 
 ### 4.2 RLM Key Idea
 
-Zhang, Kraska and Khattab (2025) propose to stop putting the long context *into the
-prompt*. Instead:
+Zhang, Kraska and Khattab (2025) propose to stop putting the long context *into the prompt*. Instead:
 
 1. The context is stored as a **variable in a Python REPL**.
 2. The root LM sees the query and *metadata* about the context (type, length, a preview),
@@ -342,7 +348,7 @@ advantage.
 - **Non-determinism.** Trajectories differ between runs. Evaluate with repeats (pass^k, W6).
 - **Observability.** The trajectory is the only explanation of the answer. Store it.
 
-### 4.7 Online or offline?
+### 4.7 Online or Offline?
 
 The most valuable use of an RLM in this system may not be per-issue triage at all. Use it
 **offline, to build the context**: explore the repository, propose label facets, draft
@@ -370,8 +376,7 @@ and the testability of RAG where it does.
 
 **Check yourself**
 
-1. Component recall@5 is 0.48 and choice accuracy given a correct candidate is 0.9. Where
-   do you work next, and on what?
+1. Component recall@5 is 0.48 and choice accuracy given a correct candidate is 0.9. Where do you work next, and on what?
 2. Why does the litestar bug form make `gold_type = bug` a weaker label than hono's `bug`?
    What would you add to the data model to tell them apart?
 3. Write the three clauses of the ADR that would allow an RLM variant of triage.

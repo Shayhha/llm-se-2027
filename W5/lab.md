@@ -34,11 +34,11 @@ plan, went wrong.
 - **Never use an issue's own `labels` as input** when triaging it. For litestar they
   contain the answer (the bug form applies `Bug :bug:` automatically). Labels of *other*,
   training issues are fair context.
-- **Issue text is untrusted** (ADR-0004). It never reaches a shell, a path or an
-  interpolated command. It never reaches a tool-enabled model, except in Part 6 and only
-  after you have written the ADR that Part 6 requires.
-- **GitHub API**: use a `GITHUB_TOKEN` (in `.env`, never committed). Fetch **once per
-  team**, cache the responses under `data/github-cache/`, and never call the API during an
+- **Issue text is untrusted** (ADR-0004). It should not reach a shell, a path or an
+  interpolated command. It should not reach a tool-enabled model, except in Part 6 and only
+  after you have written the ADR about safety guardrails.
+- **GitHub API**: use a `GITHUB_TOKEN` (in `.env`, not committed). Fetch **once per
+  team**, cache the responses under `data/github-cache/`, and do not call the API during an
   evaluation run. Evaluations must be reproducible offline.
 - **Upstream clones** go outside your repository (or in a git-ignored folder). You need
   history for co-change analysis:
@@ -47,8 +47,8 @@ plan, went wrong.
   git clone --filter=blob:none https://github.com/litestar-org/litestar.git ../upstream/litestar
   git clone --filter=blob:none https://github.com/honojs/hono.git ../upstream/hono
   ```
-  Record the commit you analysed (`git -C ../upstream/textual rev-parse HEAD`). Every
-  number you report depends on it.
+  Record the commit you analysed (`git -C ../upstream/textual rev-parse HEAD`). 
+  The metric numbers you will report depend on this commit.
 
 ---
 
@@ -63,20 +63,21 @@ Run your current `src/triage/` over `dev.json` and record, in `eval/w5-baseline.
 - the distribution of `component` per repository, including the share of `unknown`;
 - the total cost and the p50 and p95 latency.
 
-Question for the log: *For how many dev issues can you check the `component` you
-produced? What does that say about any claim you make about component quality?*
+Question for the log: 
+- For how many dev issues can you check the `component` you produced? 
+- What does that say about any claim you make about component quality?
 
 ---
 
-## Part 1: Contracts and decomposition (30 min)
+## Part 1: Contracts and Decomposition (30 min)
 
-1. **Draw the decomposition** of your new program (see *typed-function* §7.3). Mark each
-   step deterministic (D) or LLM (L), and give each step's evidence and its check.
+1. **Draw the decomposition** of your new program (see [*typed-function*](./01%20LLM%20as%20an%20Unreliable%20Typed%20Function.md) §7.3). Mark each
+   step deterministic (D) or LLM (L).
    Commit the diagram as `docs/w5-decomposition.md`.
 2. **Write the contract** of every LLM step: its signature, its semantic postconditions
    (at least *vocabulary membership* and *grounding of quoted evidence*), and the
    step's policy on failure.
-3. **Write the degradation table** (*typed-function* §6): each mode, its condition, the
+3. **Write the degradation table** ([*typed-function*](./01%20LLM%20as%20an%20Unreliable%20Typed%20Function.md) §6): each mode, its condition, the
    record it produces, and the routing consequence. Make the modes values of your output
    type.
 4. **Implement** `TriageProgram(dspy.Module)` in `src/triage/`. Requirements:
@@ -86,13 +87,13 @@ produced? What does that say about any claim you make about component quality?*
      model;
    - provenance on every record: model, program version, and the path taken (primary,
      retry, fallback or degraded);
-   - a counter for every coercion, if you coerce at all (*typed-function* §3.3).
+   - a counter for every coercion, if you coerce at all ([*typed-function*](./01%20LLM%20as%20an%20Unreliable%20Typed%20Function.md) §3.3).
 5. Add tests under `tests/triage/` for the deterministic steps and for each degraded mode.
-   Use a stub LM, so no test calls a model.
+   Use a stub LM, so tests do not call the model.
 
 ---
 
-## Part 2: The repository profile (30 min)
+## Part 2: The Repository Profile (30 min)
 
 Build `tools/build_profile.py`. For each repository it writes `data/profile/<repo>.json`
 with:
@@ -118,30 +119,24 @@ Questions for `docs/w5-findings.md`:
 
 ---
 
-## Part 3: Recovering components (the main question)
+## Part 3: Recovering Components
 
 **In session:** do this for **textual**, the hardest case. **Homework:** litestar and
 hono.
 
-### 3a. State the folder hypothesis
+### 3a. State the Folder Hypothesis
 
 Write partition **F**: one component per folder, or for hono, one per `package.json`
 export. Write it as a mapping from glob to component. For textual, decide what to do
 with the 122 top-level modules, and **write down your decision**.
 
-### 3b. Extract structure
+### 3b. Extract Structure
 
-Build the import graph (*components* §4.1; `dependency-cruiser` or `madge` for hono).
-Remove hubs. Run community detection with a fixed seed, at two or three resolutions.
+Build the import graph ([*components*](./04%20Recovering%20Components%20from%20a%20Codebase.md) §4.1; `dependency-cruiser` or `madge` for hono).
+Remove hubs. Run [**community detection**](https://asmithh.github.io/network-science-data-book/class_10_communities1.html) with a fixed seed, at two or three resolutions.
 That gives partition **S**.
 
-### 3c. Reflexion
-
-Compute the reflexion model of **F** against the import graph: its convergences,
-divergences and absences (*components* §3). List the five divergences that would most
-mislead triage, and explain why.
-
-### 3d. Evolution (homework)
+### 3c. Evolution (homework)
 
 Compute co-change coupling (*components* §4.2) over at least 2,000 commits. Find pairs
 with high co-change and **no** import edge. For each of the top five, what behaviour do
@@ -155,14 +150,14 @@ Drop tests, docs and changelog files. Store the result in
 `data/github-cache/fixes-<repo>.json`.
 
 Then evaluate **F** against **S** (and any combined partition) on the criteria in
-*components* §5: fix locality, coverage, granularity, and stability between your commit
+[*components*](./04%20Recovering%20Components%20from%20a%20Codebase.md) §5: fix locality, coverage, granularity, and stability between your commit
 and one about six months earlier. Use half of the linked issues to make design choices
 and report on the other half.
 
-### 3f. Decide and publish
+### 3f. Decide and Publish
 
-- Write `data/registry/<repo>.toml` in the format of *components* §6. You may have an LLM
-  draft the `description` and `aliases` from each cluster's paths, symbols and docstrings.
+- Write `data/registry/<repo>.toml` in the format of [*components*](./04%20Recovering%20Components%20from%20a%20Codebase.md) §6. 
+  You may have an LLM draft the `description` and `aliases` from each cluster's paths, symbols and docstrings.
   **You review every card.**
 - Write an ADR: *"How we define components for `<repo>`"*. It must state the options you
   considered, the evidence, the decision, and what would make you revisit it.
@@ -173,9 +168,9 @@ fail, and which analysis exposed each failure?*
 
 ---
 
-## Part 4: Retrieval-backed context assembly (homework)
+## Part 4: Retrieval-backed Context Assembly (homework)
 
-1. Build the assembler (*retrieval* §2.2). It must use, in this order: structural hits
+1. Build the assembler ([*retrieval*](./03%20Retrieval%20as%20Context%20Assembly.md) §2.2). It must use, in this order: structural hits
    (traceback paths, `hono/...` imports and backticked identifiers, resolved through the
    registry), BM25 over **training** issues (excluding the issue itself), and the
    component cards of the candidates.
@@ -183,15 +178,15 @@ fail, and which analysis exposed each failure?*
 3. **Measure retrieval separately**: recall@1, @3 and @5 of the weak-gold component
    (from 3e) among the candidates, on the linked dev-period issues. Then measure the
    choice accuracy given a correct candidate. Explain end-to-end accuracy as the product
-   of the two (*retrieval* §2.1).
-4. Compare three sources of vocabulary on the same metrics: `config/repos.toml` (the W1
+   of the two ([*retrieval*](./03%20Retrieval%20as%20Context%20Assembly.md) §2.1).
+4. Compare three sources of vocabulary on the same metrics: [`config/repos.toml](../W1/config/repos.toml) (the W1
    vocabulary), **F** and your registry.
 
 ---
 
-## Part 5: Optimization (homework)
+## Part 5: Optimization (Homework)
 
-1. Write the metric (*DSPy* §4). It must handle missing gold labels explicitly, and it must
+1. Write the metric ([*DSPy*](./02%20Prompt%20Programs%20with%20DSPy.md) §4). It must handle missing gold labels explicitly, and it must
    include guard metrics (validity, abstention).
 2. Compile with `BootstrapFewShot` **or** `GEPA` (`auto="light"`) on `train`, and select on
    a dev subset. For GEPA, write **feedback** that uses training-only information: the gold
@@ -199,11 +194,11 @@ fail, and which analysis exposed each failure?*
 3. Save the compiled program to `artifacts/`, commit it, and **read the instructions it
    produced**. Note in the log any instruction that contradicts your spec.
 4. Report the improvement over the uncompiled program as a **paired** comparison on dev,
-   with the optimization cost (*Evaluation I* §5.5).
+   with the optimization cost ([*Evaluation I*](../evaluation/01%20Evaluation%20I.md) §5.5).
 
 ---
 
-## Part 6: The RLM variant (homework)
+## Part 6: The RLM Variant (Homework)
 
 1. **Write the ADR first.** An RLM executes model-written code over a context that
    contains untrusted text, which contradicts ADR-0004 ("the extraction model has **no
@@ -214,7 +209,7 @@ fail, and which analysis exposed each failure?*
    contract** as the RAG version.
 2. Build a **semi-structured** context for each repository: the profile from Part 2, the
    registry from Part 3, the file tree, a symbol index, and the labelled training issues,
-   as JSON. Run `dspy.RLM` for the component step only (*retrieval* §4.4).
+   as JSON. Run `dspy.RLM` for the component step only ([*retrieval*](./03%20Retrieval%20as%20Context%20Assembly.md) §4.4).
 3. Compare with Part 4 on the linked dev-period issues: accuracy, abstention, cost
    (p50, p95 and maximum), latency, and the variance across 3 repeated runs.
 4. Try the RLM **offline**: give it the whole profile and ask it to *propose* a component
@@ -235,6 +230,3 @@ Push to your repository:
 - [ ] `eval/`: baseline and post-change results, including retrieval recall@k
 - [ ] (homework) compiled program in `artifacts/`, the RLM ADR, and the RLM comparison
 - [ ] `improvement-log.md` entries and `sessions/` logs, as in W1
-
-Before you leave, tell your instructor out loud: *for textual, which analysis changed your
-mind about a component boundary, and what did it show?*

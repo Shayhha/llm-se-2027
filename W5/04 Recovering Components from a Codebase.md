@@ -12,8 +12,8 @@ tags:
 To triage an issue to a component, you need a set of components to choose from. In the
 W1 lab that set came from a hand-written table in `config/repos.toml`. That table is empty
 for textual, has two entries for hono, and has five for litestar, one of which does not
-match the repository's own label. The [retrieval notes](03%20Retrieval%20as%20Context%20Assembly.md)
-showed that labels cannot fill the gap. This note asks where a component vocabulary *can*
+match the repository's own label. The [retrieval section](03%20Retrieval%20as%20Context%20Assembly.md)
+showed that labels cannot fill the gap. This section asks where a component vocabulary *can*
 come from, and in particular: **can we trust the folder structure, or do we need deeper
 analysis of the code?**
 
@@ -24,17 +24,18 @@ Key points:
   lab repositories below.
 * Structure (imports), evolution (co-change), vocabulary (names, docs), organization
   (owners, commit scopes) and the work itself (files changed by fixes) each show a
-  different architecture. None is "the" right one.
+  different architecture. None is "the" right one.  You must decide which one is most 
+  useful for the downstream task of routing issues to teams.
 * For triage, a good component partition is one that **makes fixes local** and that
   **reporters can name**. Both properties can be measured.
 
-All measurements in this note were taken on shallow clones of the three upstream
+All measurements in this section were taken on shallow clones of the three upstream
 repositories at their December 2026 HEAD (last 600 commits). Re-run them yourself in the
-lab. The numbers will move, and that movement is itself a finding (§5, stability).
+lab. The numbers will move, and that variation is a finding (§5, stability).
 
 ---
 
-## 1. What a component is *for*
+## 1. What a Component is *for*
 
 "Component" has no single definition. Compilers, deployment, ownership and documentation
 each want a different unit. For **triage**, a component is useful when it is:
@@ -46,19 +47,19 @@ each want a different unit. For **triage**, a component is useful when it is:
    context assembler can link issue text to it.
 4. **Stable.** It still means the same thing next month.
 
-These criteria differ from "minimizes coupling between packages", which is what most
+These criteria differ from the criterion of "minimizes coupling between packages", which is what most
 clustering algorithms optimize. Choosing a partition is therefore a **design decision
-evaluated against a purpose**, not a fact to be discovered. Empirical comparisons of
-architecture-recovery techniques (Garcia et al., 2013; Lutellier et al., 2015) agree on
-one thing: different techniques produce different architectures, and none of them matches
+evaluated against a purpose**. 
+Empirical comparisons of architecture-recovery techniques (Garcia et al., 2013; Lutellier et al., 2015) reached
+a consensus: different techniques produce different architectures, and none of them match
 the ground-truth architectures well. Most of those ground truths were themselves built by
 hand, with experts.
 
 ---
 
-## 2. Folders as a declared architecture: three repositories
+## 2. Folders as a Declared Architecture: Three Repositories
 
-### 2.1 hono: the folders are the components
+### 2.1 hono: the Folders are the Components
 
 - `src/middleware/` has 27 sub-folders (`cors`, `jwt`, `basic-auth`, …), `src/helper/` has
   15, `src/router/` has 5 router implementations, plus `jsx/`, `client/` and `validator/`.
@@ -67,7 +68,7 @@ hand, with experts.
   is a better component boundary than the folders, for two reasons. It is stable by
   necessity (breaking it breaks users), and **users write it in their issues**
   (`import { jwt } from 'hono/jwt'`). An export path in an issue is direct evidence.
-- The **commit scopes** maintainers use (`fix(client)`, `feat(jsx)`, `fix(jwt)`) match the
+- The **commit scopes** maintainers use (`fix(client)`, `feat(jsx)`, `fix(jwt)`) which match the
   export names. The most frequent are `client` (30), `types` (29), `jsx` (28),
   `context` (19), `jwt` (18), `request` (17) and `adapters` (17).
 - **But the layout moves.** Issue #3891 in the dev split (hono 4.3.11) cites
@@ -127,11 +128,11 @@ treat `plugins/` as cross-cutting, and map old labels to current code.
 - **Commit scopes** are sparse and named after widgets (`datatable`, `input`, `footer`,
   `text-area`). Most commits have none.
 
-**Verdict:** folders are not enough. You need the deeper analyses of §4.
+**Verdict:** folders are not a good description of components. You need the deeper analyses of §4.
 
 ---
 
-## 3. Testing the folder hypothesis: reflexion models
+## 3. Testing the Folder Hypothesis: Reflexion Models
 
 Murphy, Notkin and Sullivan (1995) proposed a simple and still very practical method for
 checking a claimed architecture against code:
@@ -169,7 +170,7 @@ someone who knows the code before you trust any clustering.
 
 ---
 
-## 4. Deeper analyses: five views of the same code
+## 4. Deeper Component Analyses: Five Views of the Same Code
 
 | View | Signal | Captures | Blind spots |
 |---|---|---|---|
@@ -179,7 +180,7 @@ someone who knows the code before you trust any clustering.
 | **Organizational** | CODEOWNERS, authorship, commit scopes | Who owns and fixes what (Conway's law) | Often absent: litestar's CODEOWNERS is one global rule |
 | **Work-based** | Files changed by the PR that closed an issue | *Exactly what triage needs*: where fixes land | Only closed, linked issues; fixes also touch tests and docs |
 
-### 4.1 Structural: import graph and community detection
+### 4.1 Structural: Import Graph and Community Detection
 
 ```python
 import ast, networkx as nx
@@ -213,8 +214,8 @@ communities = nx.community.louvain_communities(g.to_undirected(), seed=0)
 (This sketch ignores relative imports, `from . import x`. textual has none, but litestar
 has about 120 among roughly 1,500 imports, so resolve `node.level` before you analyse
 litestar. Also note that `if TYPE_CHECKING:` imports appear as edges although they do not
-exist at runtime. Decide whether you want them. For TypeScript, `dependency-cruiser` or
-`madge` produces the same graph.)
+exist at runtime. Decide whether you want them. For TypeScript, [`dependency-cruiser`](https://github.com/sverweij/dependency-cruiser) or
+[`madge`](https://github.com/pahen/madge) produces the same graph.)
 
 Things to know before you trust the output:
 
@@ -230,7 +231,7 @@ Things to know before you trust the output:
 - Classical alternatives: Bunch (search-based modularization), ACDC (pattern-based,
   Tzerpos and Holt, 2000) and LIMBO. Louvain or Leiden is the convenient modern default.
 
-### 4.2 Evolutionary: co-change coupling
+### 4.2 Evolutionary: co-change Coupling
 
 Files that keep changing together are coupled, whether or not either one imports the
 other (Gall et al., 1998; Zimmermann et al., 2004).
@@ -271,38 +272,37 @@ Caveats: on litestar, the same 600-commit window leaves only 113 usable commits 
 **history depth**: clone with more history, or use the GitHub API. Filter out sweeping
 commits (formatting, dependency bumps; litestar has 129 `deps` commits) and follow renames.
 
-### 4.3 Lexical: the reporters' vocabulary
+### 4.3 Lexical: the Reporters' Vocabulary
 
 Reporters do not write `textual._compositor`. They write "the screen doesn't refresh".
-Useful lexical sources:
+We need a way to map these natural language descriptions to an internal list of components.
+Lexical sources of the following types can help:
 
 - **Public symbols**: `__all__`, lazy re-export tables (`widgets/__init__.py`), the
   `package.json` exports.
 - **The docs table of contents.** textual's docs have one page per widget and guide
-  chapters (CSS, layout, events, screens, workers, …). That is a taxonomy *written for
-  users*, which is exactly the vocabulary of issue text.
+  chapters (CSS, layout, events, screens, workers, …). This documentation is a taxonomy *written for
+  users*, which is close to the vocabulary used in issues text.
 - **Docstrings and identifiers**, clustered with topic models or embeddings (Kuhn et al.,
   2007, "semantic clustering").
 
 **LLMs are good at this layer.** Given a cluster's paths, public symbols and docstrings,
 an LLM can write a component card: a name, a two-sentence description in user language,
-and aliases ("TextArea", "code editor", "syntax highlighting"). The model is naming
-something that the structural and evolutionary evidence found. It is not deciding what
-exists. Review the cards. A fluent name for an incoherent cluster is still an incoherent
-cluster.
+and aliases ("TextArea", "code editor", "syntax highlighting"). The model is good at naming
+findings detected by structural and evolutionary analyses. 
 
-### 4.4 Organizational: owners and scopes
+### 4.4 Organizational: Owners and Scopes
 
 - **CODEOWNERS** maps paths to teams. It is the strongest ownership signal when it is
   maintained. In litestar it is a single global rule, so it says nothing here.
 - **Conventional-commit scopes** (`fix(openapi): …`) are a component vocabulary written
   by maintainers. litestar and hono use them consistently. Normalize the spellings
   (`DTO`/`dto`/`dto-v2`) through the same anti-corruption table as the labels.
-- The `add-component-owners` change in the W1 OpenSpec examples assumes an
+- The [`add-component-owners`](../W1/triage-spec-examples/openspec/changes/add-component-owners) change in the W1 OpenSpec examples assumes an
   `owners.toml` that maps components to teams. That change is only implementable once
   the components exist.
 
-### 4.5 Work-based: where fixes land
+### 4.5 Work-based: where Fixes Happen
 
 The most directly relevant evidence is the files changed by the PR that closed an issue.
 
@@ -310,19 +310,22 @@ The most directly relevant evidence is the files changed by the PR that closed a
 issue #N ──closedByPullRequestsReferences──▶ PR #M ──files──▶ [paths] ──registry──▶ components
 ```
 
+The GitHub information can be queried using a sophisticated [GraphQL API](https://docs.github.com/en/graphql).
+This provides rich information about the whole mental model of Github activities - issues, PRs, commits.
+
 - **Get the link** from GitHub: the GraphQL field `closedByPullRequestsReferences` on
   `Issue`, or the issue timeline events in REST. The changed files come from
-  `GET /repos/{owner}/{repo}/pulls/{M}/files`. As §3.1 of the retrieval notes showed,
+  `GET /repos/{owner}/{repo}/pulls/{M}/files`. As §3.1 of the [retrieval section](./03%20Retrieval%20as%20Context%20Assembly.md) showed,
   commit messages reference PRs, not issues, so `git log` alone will not give you the link.
 - **Filter**: drop `tests/`, `docs/` and changelog files, or weight them down.
 - **Coverage is partial**: only closed issues with a linked PR. Many enhancement requests
   are never implemented, and many questions never touch code.
 
-This gives you **weak gold labels** for components, from the work itself, without anyone
-labelling an issue by hand. It is the remedy for "2 of 720 issues have a
-`gold_component`".
+This gives you **weak gold labels** for components, from the work itself, without the cost 
+of manual labelling of issues. It is a way to deal with the problem we identified that only 
+"2 of 720 issues have a `gold_component`".
 
-### 4.6 Combining the views
+### 4.6 Combining the Views
 
 A practical recipe:
 
@@ -336,9 +339,11 @@ A practical recipe:
    evidence.
 6. Record the decision in an ADR, and the result in a versioned registry (§6).
 
+Without access to repo experts, we would have to skip steps 3 and 4.
+
 ---
 
-## 5. Evaluating a partition *for triage*
+## 5. Evaluating a Partition *for Triage*
 
 Compare candidate partitions (F = folders, S = structural communities, E = evolutionary,
 or a combination) on criteria that follow from §1:
@@ -363,10 +368,10 @@ sets is fair. Tuning a partition on the fixes in `dev` and then reporting fix lo
 
 ---
 
-## 6. The output: a component registry
+## 6. The Output: a Component Registry
 
 The result is a reviewed, versioned file that replaces the hand-written
-`component_labels` tables in `config/repos.toml`:
+`component_labels` tables in [`config/repos.toml`](../W1/config/repos.toml):
 
 ```toml
 # data/registry/textual.toml
@@ -400,8 +405,8 @@ Each field has a consumer:
 | `derived_at`, `method` | Provenance; recomputation; the stability check |
 | `owners` | Ownership routing (`add-component-owners`) |
 
-This file is the bounded-context map of W4, made concrete and machine-readable. It is
-shared by the triage model, the router and the people who maintain the code.
+This file is a bounded-context map of your domain model, made concrete and machine-readable. 
+It is shared by the triage model, the router and the people who maintain the code.
 
 ---
 

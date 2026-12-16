@@ -10,6 +10,7 @@ Engineering with AI*, Ben-Gurion University.
 | [`syllabus-software-engineering-with-ai.md`](syllabus-software-engineering-with-ai.md) | Current syllabus |
 | [`Intro/`](intro.md) | course scope and introduction |
 | [`LLMs/`](LLMs/) | LLM fundamentals: tokenization, transformers, decoding, pre/post-training, prompting |
+| [`W5/`](W5/) | LLMs as typed components (contracts, retries, fallbacks, degradation, decomposition), DSPy prompt programs and optimizers (GEPA), retrieval as context assembly, data architecture, Recursive Language Models, recovering components from a codebase; W5 lab |
 | [`evaluation/`](evaluation/) | Evaluation: claims, datasets, rubrics, threshold contracts, CI regression suites, statistical acceptance; testing methods; model-based testing with TLA+ and with Lean |
 | [`dspy/`](dspy/) | DSPy demos, MCP client/server examples, MLflow tracing (separate uv project) |
 
