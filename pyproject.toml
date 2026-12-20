@@ -11,6 +11,7 @@ dev = [
     "ipykernel>=7.1.0",
     "jupyterlab>=4.5.0",
     "ruff>=0.14.0",
+    "pandas>=1.2.0",
 ]
 
 [tool.uv]
@@ -26,5 +27,8 @@ typeCheckingMode = "strict"
 # imports from there, and silence the strict "unknown type" noise from those untyped libraries.
 executionEnvironments = [
     { root = "dspy", extraPaths = ["dspy/.venv/lib/python3.14/site-packages"], reportMissingTypeStubs = false, reportUnknownMemberType = false, reportUnknownArgumentType = false, reportUnknownVariableType = false, reportUnknownLambdaType = false },
+    # W7/lab is a student notebook using untyped dspy: check it like Pylance "basic" mode
+    # (every strict-only rule off).
+    { root = "W7/lab", reportMissingParameterType = false, reportMissingTypeArgument = false, reportMissingTypeStubs = false, reportUnknownParameterType = false, reportUnknownArgumentType = false, reportUnknownLambdaType = false, reportUnknownMemberType = false, reportUnknownVariableType = false, reportUntypedFunctionDecorator = false, reportUntypedClassDecorator = false, reportUntypedBaseClass = false, reportUntypedNamedTuple = false, reportPrivateUsage = false, reportConstantRedefinition = false, reportDeprecated = false, reportMatchNotExhaustive = false, reportUnusedImport = false, reportUnusedClass = false, reportUnusedFunction = false, reportUnusedVariable = false, reportUnnecessaryIsInstance = false, reportUnnecessaryCast = false, reportUnnecessaryComparison = false, reportUnnecessaryContains = false, reportTypeCommentUsage = false, reportInconsistentConstructor = false },
     { root = "." },
 ]
