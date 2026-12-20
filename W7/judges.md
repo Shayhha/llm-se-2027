@@ -199,7 +199,7 @@ router, they are not "almost the same", and unweighted κ would help detecting s
 ### 2.6 How Many Items Are Needed
 
 κ estimated on few items is very uncertain. An approximate standard error is
-$\sqrt{p_o(1-p_o)/n}\,/\,(1-p_e)$. With $p_o = 0.8$ and $p_e = 0.5$ (so κ = 0.6):
+$\frac{\sqrt{p_o(1-p_o)/n}}{(1-p_e)}$. With $p_o = 0.8$ and $p_e = 0.5$ (so κ = 0.6):
 
 | Items $n$ | 95% CI for κ = 0.6 |
 |---|---|
@@ -218,8 +218,8 @@ percentiles. (The [lab](lab.md) describes the details of this procedure.)
 ### 2.7 Interpreting κ
 
 The often-quoted scale of Landis and Koch (1977) calls 0.41–0.60 "moderate", 0.61–0.80
-"substantial" and above 0.81 "almost perfect". These values are a convention, not a law. 
-Do not use it as an acceptance threshold. κ tells you how you can exploit judgement data:
+"substantial" and above 0.81 "almost perfect". These values are a well established convention. 
+Do not use this scale as an acceptance threshold. κ tells you how you can exploit judgement data:
 
 - **It bounds what you can show about a judge.** If two humans agree at κ = 0.6, you
   cannot show that a judge is much better than 0.6 against either of them. The
