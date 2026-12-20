@@ -595,6 +595,16 @@ For example, Anthropic introduced [Claude Review](https://claude.com/product/cod
 
 ## 8. How to Interpret Benchmark Results
 
+Benchmarks are used to compare the performance of models and their evolution over time.
+AI providers publish benchmarks results as a way to promote the publication of new models.
+We will use benchmarks to establish trust in the software products we deliver.
+
+There is, however, ample reason to remain skeptical of published benchmark results.
+This note by Hamel Husain and Antaripa Saha [Dec 2026](https://hamel.dev/blog/posts/benchmarks/)
+*Lies, Damned Lies, and AI Benchmarks* provides useful background data on the role of benchmarks in AI.
+
+We provide here an evaluation grid which can help assess the value of a benchmark.
+
 ### 8.1 Questions to Ask of any Benchmark Number
 
 | Question | Why it matters |
