@@ -1,6 +1,6 @@
 ---
 course: LLM-SE 2027
-week: W5
+unit: W5
 tags:
   - Lab
 ---

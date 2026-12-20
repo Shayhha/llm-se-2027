@@ -1,6 +1,6 @@
 ---
 course: LLM-SE 2027
-week: W5
+unit: W5
 ---
 # W5: LLMs as Typed Components; Retrieval and Context Assembly [C]
 

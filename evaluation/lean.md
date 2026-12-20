@@ -1,6 +1,6 @@
 ---
 course: LLM-SE 2027
-week: W6
+unit: W6
 tags:
   - Lean
   - Verification
