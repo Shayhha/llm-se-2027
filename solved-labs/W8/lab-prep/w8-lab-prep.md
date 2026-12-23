@@ -21,6 +21,8 @@ LLM_MODEL=gemini/gemini-3.8-flash
 SUB_LLM_MODEL=gemini/gemini-3.5-flash-lite
 ```
 
+**What actually happened:** `3.8-flash` was overloaded (503) and rejects `temperature`, so we used `gemini/gemini-3-flash-preview` and added `drop_params=True` to `connect()`. See [../PRACTICE.md](../PRACTICE.md).
+
 Both models must come from the **same provider**. Then run `uv run python tools/check_setup.py` again: every line should say `[ ok ]`.
 In VS Code, pick the `.venv` kernel of the W8 folder, not the W3 one.
 

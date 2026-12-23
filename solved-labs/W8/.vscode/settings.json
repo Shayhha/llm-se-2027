@@ -1,0 +1,10 @@
+{
+  // Use the uv-managed virtualenv in this folder. If it is missing, run `uv sync`
+  // and reload the window. On Windows the Python extension finds .venv by itself.
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+  "python.analysis.extraPaths": ["src"],
+  // The notebook runs from the repo root, so data/ and outputs/ work the same everywhere.
+  "jupyter.notebookFileRoot": "${workspaceFolder}",
+  "files.exclude": {"**/__pycache__": true, "**/.dspy_cache": true}
+}

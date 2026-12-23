@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.envrc
+.ipynb_checkpoints/
+.dspy_cache/
+.DS_Store
+# downloaded by tools/get_data.py
+data/*.json
+data/*.part
+# written by the notebook; submitted in Moodle, not committed
+outputs/*.json

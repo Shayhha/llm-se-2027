@@ -1,0 +1,109 @@
+{
+  "name": "Shay Hahiashvili",
+  "saved_at": "2026-12-23 08:51 UTC",
+  "llm_model": "gemini/gemini-3-flash-preview",
+  "sub_llm_model": "gemini/gemini-3.5-flash-lite",
+  "dspy": "3.3.1",
+  "results": {
+    "2-predict": {
+      "answer": 7,
+      "gold": "9",
+      "score": 0.56,
+      "secs": 51.1,
+      "calls": 1,
+      "tok_in": 41586,
+      "tok_out": 12454,
+      "usd": 0.0416
+    },
+    "3-rlm": {
+      "answer": 6,
+      "gold": "9",
+      "score": 0.42,
+      "steps": 6,
+      "secs": 199.3,
+      "calls": 6,
+      "tok_in": 33242,
+      "tok_out": 46294,
+      "usd": 0.1518
+    },
+    "4-trajectory": {
+      "first_step": "It explored the data before searching: printed the first and last 500 characters of the episode, collected Laura's lines (the cast list maps Jester to Laura) and counted the mentions of 'cast'.",
+      "how_it_searched": "A text search in code: split the episode into lines, kept lines that start with 'Laura:', used a regex for 'cast' and `in` checks over a hand-written list of spell names. It never read the whole text; it read only the matches it printed.",
+      "how_it_can_fail": "It counts only spells that Laura names in her own lines with a name from its list, so it misses casts that Matt narrates or that are named differently (it found 6 of 9). It also decided by itself that class features such as Blessing of the Trickster are not spells."
+    },
+    "5-rlm-sub": {
+      "answer": [
+        "Hex",
+        "Eldritch Blast",
+        "Witch Bolt"
+      ],
+      "gold": "Hex, Eldritch Blast, Disguise Self",
+      "score": 0.67,
+      "steps": 10,
+      "secs": 267.1,
+      "calls": 26,
+      "tok_in": 224222,
+      "tok_out": 27835,
+      "usd": 0.1578
+    },
+    "5-sub-lm-steps": {
+      "which_step": "Step 2: one llm_query_batched call with 3 prompts, one per episode.",
+      "how_it_split": "By episode: each prompt got one whole episode (150k-170k characters). There were no fixed-size chunks and no pre-filtered lines.",
+      "what_it_asked": "'Find the first spell cast by the character Fjord (played by Travis)' in this transcript, with example spell names and an instruction to skip class features. The sub-LM answered Guiding Bolt, Friends and Witch Bolt, which were wrong (other players' spells or the word 'friends'), so the main model then checked with text search and found Hex and Eldritch Blast."
+    },
+    "6-typed": {
+      "count": 8,
+      "real_quotes": 8,
+      "gold": "9",
+      "score": 0.75,
+      "spells": [
+        "Thaumaturgy",
+        "Thaumaturgy",
+        "Bless",
+        "Bless",
+        "Guiding Bolt",
+        "Toll the Dead",
+        "Cure Wounds",
+        "Thaumaturgy"
+      ],
+      "secs": 194.4,
+      "calls": 26,
+      "tok_in": 59786,
+      "tok_out": 32424,
+      "usd": 0.1157
+    },
+    "6-predict": {
+      "count": 9,
+      "real_quotes": 9,
+      "gold": "9",
+      "score": 1.0,
+      "spells": [
+        "Thaumaturgy",
+        "Thaumaturgy",
+        "Blessing of the Trickster",
+        "Blessing of the Trickster",
+        "Invoke Duplicity",
+        "Guiding Bolt",
+        "Toll the Dead",
+        "Cure Wounds",
+        "Thaumaturgy"
+      ],
+      "secs": 16.1,
+      "calls": 1,
+      "tok_in": 41875,
+      "tok_out": 4430,
+      "usd": 0.0342
+    },
+    "6-compare": {
+      "compare": "RLM: 8 casts, all 8 quotes exact, 26 calls, 194 s, $0.12 (list price). One big prompt: 9 casts, all 9 quotes exact, 1 call, 16 s, $0.03, and 9 is the right count. In our run the big prompt won on count, time and cost. The RLM skipped Invoke Duplicity, which it decided is a class feature and not a spell, and it labelled Blessing of the Trickster as 'Bless'.",
+      "failed_line": "No line failed in either run: every quote was in the transcript word for word. With Gemini, the big prompt copied the lines exactly, only without the 'Laura:' speaker prefix, which check_quotes still accepts. The pattern of trimmed or rewritten quotes did not appear in our run.",
+      "show_players": "For this one episode, the big prompt's list: all 9 casts, each with a verified quote. For the whole campaign (about 6M tokens) only the RLM scales, because one prompt cannot hold it. In both cases it is the quote check, done in plain code, that makes the list trustworthy enough to show."
+    },
+    "7-project": {
+      "project": "P1 ReceiptLens: receipt photo -> VLM extraction -> arithmetic validation -> auto-posted or needs-review ledger",
+      "variable": "Not a single receipt, which is small and fits in one call. The large input would be the whole Ledger, or the dev set of extracted receipt JSONs, given to the RLM as a variable.",
+      "llm_query_vs_code": "llm_query for meaning: the expense category of a line, or whether two different receipts are the same purchase. Plain code for everything that is checkable: the sums (lines = subtotal; subtotal + tax + service = total), the plausible range of the total, the currency, exact duplicates and totals per category.",
+      "worth_it": "Not online, per receipt: one receipt fits in one call, and an RLM adds cost variance, non-determinism and model-written code running over untrusted receipt text. Maybe offline, for audits or failure analysis over a whole month of the ledger or the dev set, where cost variance does not matter."
+    }
+  }
+}
