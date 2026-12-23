@@ -1,0 +1,19 @@
+[project]
+name = "llm-se-2027-w7-lab"
+version = "0.1.0"
+description = "W7 lab: build an LLM judge, calibrate it, measure agreement"
+requires-python = ">=3.14"
+dependencies = [
+    "dspy>=3.0",
+    "pandas>=2.2",
+    "python-dotenv>=1.0",
+    "ipykernel>=6.29",
+    "jupyterlab>=4.7.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pyright]
+# A student notebook using untyped dspy: no strict type checking.
+typeCheckingMode = "basic"

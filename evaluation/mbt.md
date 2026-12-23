@@ -1,6 +1,6 @@
 ---
 course: LLM-SE 2027
-week: W6
+unit: W6
 tags:
   - Evaluation
   - Testing
@@ -121,6 +121,8 @@ Init ==
 `Init` describes the initial state: every job is queued with no owner and no commit, and every worker is idle and holds nothing.
 `[j \in Jobs |-> "queued"]` is the function that maps every job to `"queued"`, and `/\` means "and".
 
+> Note that this specification creates an **illusion of a global shared memory**: the model checker can see the state of all the independent processes as if they shared a common memory. This illusion is what allows the model checker to verify the correctness of the configurations. It is naturally an illusion - no one can reconstruct this shared memory view at runtime in a reliable manner.
+
 #### A.2.2 Operations
 
 An **action** describes one atomic step in the model, think of it as a transition in a state machine.
@@ -138,6 +140,7 @@ The SQL is just provided to illustrate the logic of what we expect the queue man
 
 **Claim(w, j).** An idle worker `w` takes a queued job `j`. 
 The queue marks the job as leased by `w`, and the worker remembers that it holds `j` and starts working.
+This is an operation that is triggered by a worker and leads to a change in the queue manager state.
 
 ```sql
 UPDATE jobs SET status = 'leased', owner = :w WHERE id = :j AND status = 'queued'
@@ -154,7 +157,7 @@ Claim(w, j) ==
   /\ UNCHANGED commits
 ```
 
-The test `status = 'queued'` and the write are in the same `UPDATE`, so two workers cannot both claim the same job. That is why `Claim` is a single atomic action.
+> The test `status = 'queued'` and the write are in the same `UPDATE`, so two workers cannot both claim the same job. That is why `Claim` is a single atomic action.
 
 **Expire(j).** A timer on the queue side notices that the lease on `j` is too old, and puts the job back in the queue.
 
@@ -170,9 +173,11 @@ Expire(j) ==
   /\ UNCHANGED <<commits, pc, holds>>
 ```
 
-Note `UNCHANGED <<pc, holds>>`: **the worker is not told.** It still believes that it holds the job. 
+> Note `UNCHANGED <<pc, holds>>`: **the worker is not told.** It still believes that it holds the job. 
 The guard does not mention time at all: the lease can expire at any moment, which models a worker that is arbitrarily slow. 
 (This setting reflects faithfully the fact that in distributed systems, clocks are not synchroninzed, and the worker and the queue manager may count time at different rates.)
+
+
 
 **Check(w).** When a worker has finished its work, it asks the queue whether its lease is still valid. 
 This is a **read** of the persistent state. The worker then decides on its own, in memory, what to do next.
@@ -191,7 +196,7 @@ Check(w) ==
   /\ UNCHANGED <<status, owner, commits>>
 ```
 
-`Check` changes only the worker's variables. The queue's row is read, not written.
+> `Check` changes only the worker's variables. The queue's row is read, not written.
 
 **Commit(w).** A worker that passed its check writes its result. 
 This is a **write** of the persistent state. 
@@ -610,7 +615,7 @@ We note, however, that in this first version of the `reach` function, we labeled
 **Why `partial`?** Lean accepts a recursive function only if it can prove that the function terminates. Without `partial`, Lean rejects `reach`:
 
 ```
-error: fail to show termination for MstFirst.reach
+error: fail to show termination for KruskalFirst.reach
 ...
 Could not find a decreasing measure.
 The basic measures relate at each recursive call as follows:
@@ -638,7 +643,7 @@ The most common tactics to prove theorems are rfl, induction, or simplification.
 - The simplest tactic is `rfl` (*reflexivity*: everything is equal to itself). It proves `a = b` when Lean can compute both sides and get the same value, for example `example : 2 + 3 = 5 := by rfl`. It is the proof version of `#guard`. But it fails here, because to prove the proposition about `connected`, we need to use the definition of `reach` and because it is partial, we cannot prove anything based on it.  (Even on a terminating version of `reach` that we will show here, Lean does not unfold a function defined with `termination_by` when it computes inside a proof. Doing so would mean computing with the termination proof itself, which is slow and often gets stuck.)
 - `simp [f, g, ...]` (*simplify*) is the tactic to use here. It rewrites the goal with the **equations** of the listed definitions. For example, the equations of `reach` say what `reach` returns for an empty frontier and for a non-empty one. `simp` keeps rewriting until the goal becomes `true = true`.
 
-You can see examples of proving properties in Lean over a simple inductive function in [sumList.lean](sumList.md) using different tactics.
+You can see examples of proving properties in Lean over a simple inductive function in [sumList.lean](./sumList.lean) using different tactics.
 
 On the terminating version of B.2, this `simp` call proves the goal. On the `partial` version, it gets stuck at `reach`, and Lean warns that `reach` was never used. A `partial` function has no equations that a proof can use. To the logic it is an opaque constant: Lean knows its type and nothing else.
 
@@ -697,9 +702,107 @@ It helps to keep `dropNode` and `neighbours` as separate functions. If the `filt
 
 Re-run the `#guard` tests after this change: [Kruskal.lean](mbt-examples/mst/lean/Mst/Kruskal.lean) has the same tests as [KruskalFirst.lean](mbt-examples/mst/lean/Mst/KruskalFirst.lean). The refactoring was done to make the proof possible, and the tests check that it did not change the behaviour. Both files are kept in the repository, so that you can compare the two versions.
 
+#### B.2.1 Proof Explanation
+
+Let us look at the details of the proof as written in Lean.
+A proof is built by recursively decomposing a goal (prove the a proposition is true) into sub-goals.  There are different ways to decompose goals and different ways to prove that a sub-goal is true.  These ways are called **tactics**.
+
+Let's go over the tactics used to prove this theorem:
+
+```lean
+theorem dropNode_neighbours_length (n : String) (g : Graph) :
+    (dropNode n g).length + (neighbours n g).length = g.length := by
+  induction g with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [dropNode, neighbours, List.length_map] at *
+    cases h : touches n e <;> simp [h] <;> omega
+```
+
+##### `induction g` creates two goals. 
+The `nil` goal is the empty graph. The `cons e es` goal is a graph `e :: es`, and `ih` is the theorem already proved for `es`.  This induction decomposition is based on the type definition of the `Graph` datatype which is defined as an algebraic data type - Graph is a union of two disjoint sub-types, nil (empty list of edges) and (cons e es) - a pair of an edge and a list of edges.
+
+##### `rfl`: proof by computation
+
+`rfl` (reflexivity) proves `a = b` when Lean can evaluate both sides and get the same value. In the `nil` case the goal is:
+
+```
+(dropNode n []).length + (neighbours n []).length = [].length
+```
+
+`dropNode` and `neighbours` are plain definitions with no recursion, so Lean can expand them. Filtering `[]` gives `[]`, and mapping over `[]` gives `[]`. Both sides reduce to `0`, so `0 + 0 = 0` holds by computation. You don't need to name any lemma.
+
+##### `simp only [dropNode, neighbours, List.length_map] at *`
+
+- **`simp`** rewrites the goal with equations until nothing more applies.
+- **`only [...]`** limits it to the listed rules and leaves out Lean's default lemmas. Here the rules are:
+  - `dropNode` and `neighbours`: replace each name with its definition (`g.filter ...`).
+  - `List.length_map`: `(l.map f).length = l.length`. This removes the `map (other n)` from `neighbours`, because only the length matters.
+- **`at *`** rewrites every hypothesis as well as the goal. 
+
+After this step, the state of the proof is:
+
+```
+ih : (List.filter (fun e => !touches n e) es).length + (List.filter (touches n) es).length = es.length
+⊢  (List.filter (fun e => !touches n e) (e :: es)).length + (List.filter (touches n) (e :: es)).length = (e :: es).length
+```
+
+If you wrote only `at ⊢` (the goal alone), `ih` would still mention `dropNode` and `neighbours`. `omega` would then see different terms in `ih` and in the goal and fail.
+
+##### `cases h : touches n e`: case split on a Boolean
+
+`touches n e` is a `Bool`, so `cases` splits the proof into its two possible values, `false` and `true`. The `h :` part names the equation and keeps it as a hypothesis:
+
+```
+case cons.false   h : touches n e = false
+case cons.true    h : touches n e = true
+```
+
+Without `h :`, the two cases would not record which value `touches n e` has. The next step needs that fact to resolve the `if` inside `filter`.
+
+##### `simp [h]`: simplify, using `h` as an extra rule
+
+Square brackets after plain `simp` add rules to its default set; they don't replace it. `simp` already knows `List.filter_cons`:
+
+```
+filter p (a :: l) = if p a then a :: filter p l else filter p l
+```
+
+With `h`, `simp` can decide `touches n e`, so the `if` reduces. `List.length_cons` then turns the length of `a :: l` into `length l + 1`. The goals become:
+
+```
+false:  (filter (!touches n) es).length + 1 + (filter (touches n) es).length     = es.length + 1
+true:   (filter (!touches n) es).length + ((filter (touches n) es).length + 1)   = es.length + 1
+```
+
+In the `false` case, `e` is kept by `dropNode`. In the `true` case, it goes to `neighbours`.
+
+##### `<;>`: run the next tactic on every resulting goal
+
+`t₁ <;> t₂` runs `t₁`, then runs `t₂` on **each** goal that `t₁` produced. So the line
+
+```lean
+cases h : touches n e <;> simp [h] <;> omega
+```
+
+means: split into two goals, run `simp [h]` on both, then run `omega` on whatever goals remain. It does the same as this longer version:
+
+```lean
+cases h : touches n e
+· simp [h]; omega
+· simp [h]; omega
+```
+
+This works because both branches call the hypothesis `h`, even though it says `= false` in one branch and `= true` in the other.
+
+##### `omega`: the final step
+
+`omega` decides linear arithmetic over `Nat` and `Int`. It treats the two filter lengths as unknowns, `a` and `b`. From `ih : a + b = L` it proves `a + 1 + b = L + 1` and `a + (b + 1) = L + 1`.
+
+
 ### B.3 Formulate Theorems, and Check Statements
 
-This is the step that cannot be delegated. 
+This is the step that cannot be delegated to agents.  
 We need to formulate precisely what statements we want to prove to verify that the implementation of the algorithm is correct.
 This is done in [Spec.lean](mbt-examples/mst/lean/Mst/Spec.lean).
 
@@ -723,6 +826,107 @@ theorem kruskal_tree (g : Graph) (h : Connected g) : IsTree (kruskal g)
 theorem kruskal_minimum (g : Graph) (h : Connected g) (t : Graph) (ht : IsSpanningTree t g) :
     weight (kruskal g) ≤ weight t
 ```
+
+#### Reading the Theorems
+
+`Prop` is the type of logical statements. 
+The key idea in Lean, is that **a proof of a statement is a value of that statement's type**. 
+`inductive Joined` uses this to define "x and y are joined by a path in g" as a statement with exactly three ways to prove it.
+
+##### `Prop` Definition
+
+`Prop` is the type whose elements are propositions:
+
+```lean
+2 + 2 = 4          : Prop
+"A" ∈ ["A", "B"]   : Prop
+Joined g "A" "C"   : Prop
+```
+
+Each proposition is itself a type, and its values are its proofs.
+Note: this may be a new concept not discussed in traditional programming languages, 
+Prop is a type whose values are types.
+
+| Programming | Logic |
+|---|---|
+| a type `T` | a proposition `P : Prop` |
+| a value `t : T` | a proof `p : P` |
+| a function `A → B` | an implication: turns a proof of A into a proof of B |
+
+This correspondence is called **Curry–Howard**. 
+A proposition is true when you can build a value of its type. 
+A false proposition, such as `Joined [] "A" "B"`, is an empty type: no value of that type exists. 
+Checking a proof is performed using type checking.
+
+Three properties set `Prop` apart from ordinary types:
+
+1. **Proofs carry no data at runtime.** Lean treats any two proofs of the same proposition as equal (*proof irrelevance*). The compiler removes proofs.
+2. **`Prop` is not `Bool`.** A `Bool` is a value you compute, with `#eval connected g x y`. A `Prop` is a statement you prove, and Lean cannot in general decide whether it holds. You cannot `#eval` a `Joined`.
+3. **The two are linked by a theorem.** `connected` is the fast, computable check. `Joined` is the clear definition of what "connected" should mean. `connected_iff_joined` proves that the two agree:
+
+   ```lean
+   theorem connected_iff_joined (g : Graph) (x y : String) :
+       connected g x y = true ↔ Joined g x y
+   ```
+
+##### Reading `inductive Joined`
+
+```lean
+inductive Joined (g : Graph) : String → String → Prop
+```
+
+`inductive` defines a new type by listing its **constructors**: the only ways to build a value of it. You already know the idea from data types; `List` has exactly two constructors, `[]` and `::`. Here the "values" are proofs, so the constructors are the only ways to prove `Joined`.
+
+The colon separates the input parameters which are used in all constructors:
+
+- `(g : Graph)` comes before the colon. It is a **parameter**, the same in every constructor.
+- `String → String → Prop` comes after the colon. The two strings are **indices**, and they may differ between constructors.
+
+So `Joined` itself has type `Graph → String → String → Prop`. For each graph and two nodes, it gives a proposition: "x is joined to y in g".
+
+##### The constructors are inference rules
+
+Read each constructor as a rule: from the facts before the last arrow, conclude the proposition after it.
+
+```lean
+| refl (x : String) : Joined g x x
+```
+Every node is joined to itself. This is a path of length 0.
+
+```lean
+| fwd {z : String} (e : Edge) : e ∈ g → Joined g e.b z → Joined g e.a z
+```
+If `e` is an edge of `g`, and `e.b` is joined to `z`, then `e.a` is joined to `z`. In other words, take edge `e` forward from `a` to `b`, then continue the path to `z`.
+
+```lean
+| bwd {z : String} (e : Edge) : e ∈ g → Joined g e.a z → Joined g e.b z
+```
+The same rule with the edge taken backward, from `b` to `a`. Together `fwd` and `bwd` make the graph undirected.
+
+`{z : String}` is an **implicit argument**. Lean works out `z` from the expected type, so you never write it.
+
+##### A proof is a path
+
+Because the constructors are the only rules, a proof of `Joined g x y` is a list of edges from `x` to `y`, each with a proof that the edge belongs to `g`:
+
+```lean
+def ab : Edge := ⟨"A", "B", 1⟩
+def bc : Edge := ⟨"B", "C", 2⟩
+
+-- A → B → C
+example : Joined [ab, bc] "A" "C" :=
+  Joined.fwd ab (by simp)          -- edge ab is in the graph; go A → B
+    (Joined.fwd bc (by simp)       -- edge bc is in the graph; go B → C
+      (Joined.refl "C"))           -- arrived
+
+-- B → A, using ab backward
+example : Joined [ab] "B" "A" :=
+  Joined.bwd ab (by simp) (Joined.refl "A")
+```
+
+`(by simp)` proves the `e ∈ g` premise of each step.
+
+Being inductive also means **nothing else is a proof**. No rule builds `Joined g x y` for two nodes that have no path between them. This is what makes it possible to prove the hard direction of `connected_iff_joined`: you do induction on the proof itself. There is one case per constructor, as with induction on a list.
 
 Questions to ask about each statement:
 - **Is the spec independent of the code?** Paths are defined by an inductive relation (`Joined`), not with the implementation's `reach`. A spec that reuses the code being verified can only confirm that the code agrees with itself. `connected_iff_joined` is the bridge: it proves that the executable `connected` decides `Joined`.
@@ -875,10 +1079,54 @@ You must formulate the claim statements, and the decisions about disagreements.
 
 ## Exercises
 
-1. **Liveness.** Add the property "every job is eventually done" to `JobQueue.tla`. Which fairness assumptions does it need? Does it hold with `MaxClaims = 3`?
+1. **Liveness.** `CommittedAtMostOnce` is a **safety** property: *nothing bad ever happens*. A queue that never runs any job satisfies it. This exercise adds a **liveness** property: *something good eventually happens*, here "every job is eventually done".
+
+   **Background: temporal operators.** An invariant is checked one state at a time. A liveness property is about a whole **behaviour**, the infinite sequence of states that `Spec` allows. TLA+ uses two temporal operators:
+   - `[]P` (*always P*): `P` is true in every state of the behaviour. (For example, an invariant `Inv` in the `.cfg` file means `[]Inv`).
+   - `<>P` (*eventually P*): `P` is true in some state of the behaviour.
+
+   A behaviour that stops is still infinite: `[][Next]_vars` allows *stuttering* steps, which change no variable, so a behaviour can stutter forever. Stuttering never breaks a safety property, but it can break a liveness property: a system that stops doing anything is allowed by `Spec`. **Fairness** assumptions rule this out. `WF_vars(A)` (*weak fairness* of action `A`) says: if `A` stays enabled forever, then `A` eventually happens. The `.cfg` file lists temporal properties under `PROPERTIES` rather than `INVARIANTS`. A violation exits with code 13, and its counterexample ends either in `Stuttering` or in a loop back to an earlier state.
+
+   a. Add to `JobQueue.tla`:
+
+      ```tla
+      AllDone  == <>(\A j \in Jobs : status[j] = "done")
+      FairSpec == Spec /\ WF_vars(Next)
+      ```
+
+      Write `JobQueueLive.cfg`: copy `JobQueue.cfg`, keep `SPECIFICATION Spec`, and replace the `INVARIANTS` line with `PROPERTIES AllDone`. Run `everystate -config spec/JobQueueLive.cfg spec/JobQueue.tla`. Read the counterexample: which step does the system never take? Retell it in the code's words, as in A.4.
+
+   b. Change the configuration to `SPECIFICATION FairSpec` and run again. The property still fails. Read the new counterexample. Is it a bug in the design, a side effect of the bound `MaxClaims = 3`, or an assumption about the environment (leases can *always* expire)? What would the same behaviour look like in a deployed system with no bound on claims?
+
+   c. A realistic assumption is that workers are not slow forever: eventually some worker finishes within its lease. One way to model it is that the *last* lease allowed by the bound never expires. Add the guard `token[j] < MaxClaims` to `Expire`. Predict the result with `Spec` and with `FairSpec`, then run both. Why should this guard be added only for the liveness check, and not to the spec used for the safety check of A.5? (Hint: what does the guard do to the set of behaviours that the invariants are checked on?)
+
+   d. `WF_vars(Next)` is a coarse assumption: *the system as a whole* keeps taking steps. Replace it with per-action fairness, which names who must not stop:
+
+      ```tla
+      WorkerFair == Spec /\ \A w \in Workers : WF_vars(Check(w)) /\ WF_vars(Commit(w))
+      QueueFair  == WorkerFair /\ \A j \in Jobs : WF_vars(\E w \in Workers : Claim(w, j))
+      ```
+
+      Which of the two is enough for `AllDone`? Explain the counterexample of the other one. For each fairness assumption, say what it requires from the real system (workers, the queue's dispatcher), and whether you would believe it in production.
+
+   e. Run the liveness check of (c), with `FairSpec` and the guard on `Expire`, but now with `Fenced = FALSE`. Does `AllDone` hold? Why does that not contradict A.4? What does this tell you about checking safety and liveness properties separately?
+
+   f. With `Jobs = {j1, j2}`, compare `AllDone` with `EachDone == \A j \in Jobs : <>(status[j] = "done")`. Do they mean the same thing? Would they still mean the same thing if a finished job could be re-queued?
 2. **Retries.** A worker's commit request can time out on the client side even though the queue processed it. Model a commit retry. Does fencing still give at-most-once? Extend the driver and the trace, and check the implementation.
 3. **Union-find.** Implement Kruskal with union-find in Lean and prove that it returns a tree of the same weight as the reachability version. Then use *both* Lean implementations to test a union-find port in TypeScript.
 4. **Prim.** Port Prim's algorithm to Python. Which of the tests in B.7 apply to it unchanged, and why can't the example tests compare its output tree with Kruskal's?
+5. **Fencing or a commit-once guard?** (Based on a question Nikko asked in class.) A.5 fixes the TOCTOU bug with a fencing token. A simpler fix is possible: the queue already stores `commits[j]`, so it could reject any commit once a result exists:
+
+   ```sql
+   UPDATE jobs SET status = 'done', owner = NULL, commits = commits + 1
+   WHERE id = :j AND commits = 0     -- 0 rows updated: a result was already committed
+   ```
+
+   - Write this design as a third variant of `JobQueue.tla`, and run the model checker with the invariants of A.5. Does it keep the promise of A.1?
+   - Replay the trace of A.4 on both designs. Which worker's result is committed in each one? What does a lease guarantee to the worker holding it in each design?
+   - List the differences between the two designs that matter in a real system. Think about jobs that write more than once before they commit, jobs that may legitimately run again, and commit requests that are retried (Exercise 2). Is one design strictly better, or does each protect against something the other does not?
+   - If both designs pass the same model check, the promise is weaker than what we mean by a "lease". Refine it: state one or more new properties (invariants, or action properties of the form `[][A]_vars`) that the model checker accepts for one design and rejects for the other, with a counterexample trace for each property. Then decide which of the new properties you actually want, and check that it does not also reject the behaviour that A.10 deliberately allows.
+   - Carry the refined promise over to the implementation: would the A.8 and A.9 tests detect a queue that implements the wrong design? If not, what must the driver log?
 
 ## Readings
 
@@ -887,3 +1135,4 @@ You must formulate the claim statements, and the decisions about disagreements.
 - Martin Kleppmann, [How to do distributed locking](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html) (2016): the fencing-token argument used in Part A
 - Leslie Lamport, [Specifying Systems](https://lamport.azurewebsites.net/tla/book.html) (TLA+)
 - [Functional Programming in Lean](https://lean-lang.org/functional_programming_in_lean/) and [Theorem Proving in Lean 4](https://lean-lang.org/theorem_proving_in_lean4/)
+- [TLAPS-Bench: Formally Proving Correctness of Real-World System Specifications with TLA+ Proof System](https://arxiv.org/abs/2611.02849) (2 Nov 2026) TLAPS-Bench contains 265 proof targets (each encodes a property to prove) from 95 TLA+ specifications of real-world systems. TLAPS-Bench provides a proof harness that supports iterative proof development atop the TLA+ Proof System (TLAPS), where agents are equipped with proof tools and libraries, with safeguards against reward hacking. 
