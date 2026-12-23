@@ -28,6 +28,7 @@ lab work lives here, one folder per week.
 | [`W1/`](W1/) | The W1 lab ([melhadad/llm-se-2027-w1-lab](https://github.com/melhadad/llm-se-2027-w1-lab)). **Start with [`W1/TAKEAWAYS.md`](W1/TAKEAWAYS.md); practise with [`W1/PRACTICE.md`](W1/PRACTICE.md).** |
 | [`W2/`](W2/) | The W2 lab preparation and the in-class specifications lab. **Start with [`W2/TAKEAWAYS.md`](W2/TAKEAWAYS.md); practise with [`W2/PRACTICE.md`](W2/PRACTICE.md).** |
 | [`W3/`](W3/) | The W3 lab (DSPy). The graded copy is the private repo `Shayhha/llm-se-2027-w3-lab-Shayhha`. **Start with [`W3/TAKEAWAYS.md`](W3/TAKEAWAYS.md); practise with [`W3/PRACTICE.md`](W3/PRACTICE.md).** |
+| [`W8/`](W8/) | The W8 lab (Recursive Language Models, `dspy.RLM`), from [tpinhas/llm-se-2027-w8-lab](https://github.com/tpinhas/llm-se-2027-w8-lab); submitted as a results file on Moodle. **Start with [`W8/TAKEAWAYS.md`](W8/TAKEAWAYS.md); practise with [`W8/PRACTICE.md`](W8/PRACTICE.md).** |
 
 ### Inside `W1/`
 
@@ -65,6 +66,16 @@ lab work lives here, one folder per week.
 | `improvement-log.md` | Agent and model failures, classified |
 | `src/triage_lab/`, `data/`, `tools/`, `README.md`, `SETUP.md` | The instructor's helper code, issue snapshot, source snapshots and handouts |
 
+### Inside `W8/`
+
+| Path | What it is |
+|---|---|
+| `notebooks/w8_lab.ipynb` | **The lab, solved**: TODOs 1–5, all outputs and trajectories, and every short answer |
+| `outputs/w8-results-shay-hahiashvili.json` | The file submitted on Moodle: per-part answers, scores, calls, tokens and cost |
+| `lab-prep/w8-lab-prep.md` | Setup status, RLM notes from the lecturer's W5/03 §4, and the TODO plan |
+| `src/rlm_lab/` | The instructor's helpers (`connect`, `measure`, `score`, `check_quotes`, `save_results`). Our one change: `drop_params=True` in `connect()` for Gemini |
+| `tools/`, `README.md`, `pyproject.toml` | The instructor's setup check, data download and handout. `data/` is not committed: run `tools/get_data.py` |
+
 The commit history of each lab was imported with `git subtree`, so the original commits and
 their dates are preserved.
 
@@ -74,6 +85,7 @@ their dates are preserved.
   It needs a `.env` in `solved-labs/W1/` (not committed; see `.env.example`).
 - **W2 spec lab**: `cd solved-labs/W2/spec-lab` and run `openspec ...` there.
 - **W3** is a uv project with a notebook: `cd solved-labs/W3`, `uv sync`, add `.env`, open `notebooks/w3_lab.ipynb` with the `.venv` kernel.
+- **W8** is the same: `cd solved-labs/W8`, `uv sync`, `uv run python tools/get_data.py`, add `.env` (`LLM_MODEL` + `SUB_LLM_MODEL`), open `notebooks/w8_lab.ipynb`.
 - **A new week**: create `solved-labs/WN/`, copy in that week's lab material, and commit as you go.
 
 ## Staying in sync with the instructor
